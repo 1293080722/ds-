@@ -14,8 +14,8 @@
 
 - 监控范围：温度计抄底 3 个 ETF、活跃市值单 ETF 3 个、活跃市值三指数/五指数/五指数前两名轮动 3 个、周线 KDJ 红利低波 ETF 1 个。
 - 数据：原站公开策略规则 + 活跃市值/市场温度/512890 周线 + 腾讯实时行情（用于轮动涨幅和当周 KDJ 预估）。
-- 输出：逐项状态、触发/不触发原因、数据时效告警、轮动候选排名、HTML/纯文本报告及 JSON；可作为 Actions artifact 保留 14 天。
-- 已上线验证：离线单测 **22/22 通过**，公开源实时 dry-run 通过，QQ SMTP 登录与真实发信成功；代码已推送至 [1293080722/ds-](https://github.com/1293080722/ds-)，Actions Secrets 已配置，工作流 `Strategy Indicator Monitor` 处于 active，首次 `workflow_dispatch` [运行成功](https://github.com/1293080722/ds-/actions/runs/50988289972)，QQ 收件箱已收到由 Actions 发出的监控日报。定时规则为工作日北京时间 14:30。
+- 输出：逐项状态、触发/不触发原因、数据时效告警、轮动候选排名、HTML/纯文本报告及 JSON；HTML 邮件底部内嵌目标网站 **10 个策略详情页当日图表截图**（Playwright 生成，`cid:` 内联附件），截图同时作为 Actions artifact 保留 14 天。
+- 已上线验证：离线单测 **24/24 通过**，公开源实时 dry-run 通过，QQ SMTP 登录与真实发信成功；代码已推送至 [1293080722/ds-](https://github.com/1293080722/ds-)，Actions Secrets 已配置，工作流 `Strategy Indicator Monitor` 处于 active。最近一次带图表截图的 `workflow_dispatch` [运行成功](https://github.com/1293080722/ds-/actions/runs/50994331883)，QQ 收件箱确认邮件正文含图表区、10 个匹配的 `cid:` 内联 PNG（无失败告警）。定时规则为工作日北京时间 14:30。
 
 ```bash
 # 离线生成示例报告，不发邮件
@@ -23,6 +23,8 @@ python -X utf8 -m monitor.run --fixtures-dir tests/fixtures/monitor \
   --now 2026-12-22T14:30:00+08:00 --dry-run \
   --json-out report.json --html-out report.html --text-out report.txt
 ```
+
+需要生成邮件底部图表时，在 GitHub Actions 中工作流会自动安装 Chromium 与 Noto CJK 中文字体并加 `--charts-dir screenshots`；本地可先 `pip install -r requirements-screenshots.txt`、`playwright install chromium` 再执行带 `--charts-dir` 的命令。截图失败不会丢数字报告，但会在邮件中明确显示警告。
 
 ## 一键启动
 

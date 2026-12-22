@@ -5,9 +5,9 @@
 - 入口：`python -X utf8 -m monitor.run`
 - 工作流：`.github/workflows/strategy-monitor.yml`
 - 默认运行时间：`cron: "30 6 * * 1-5"`（GitHub Actions 用 UTC，06:30 UTC 即北京时间 14:30）
-- 依赖：Python 3.10+ 标准库，无需 `pip install`
-- 报告格式：纯文本 + 响应式 HTML 邮件 + 结构化 JSON；同时作为 Actions artifact 保存 14 天
-- 当前状态：**已部署并端到端验证成功**。离线测试 **22/22 通过**，实时公开源 dry-run 通过；代码已推送到 [1293080722/ds-](https://github.com/1293080722/ds-) 的 `main`，Actions Secrets 已写入，工作流 `Strategy Indicator Monitor` 已启用。首次 `workflow_dispatch` [运行成功](https://github.com/1293080722/ds-/actions/runs/50988289972)，QQ 收件箱确认收到 Actions 发出的监控日报。后续按工作日北京时间 14:30 自动运行。邮件主题与发件人显示名现统一为「镜像网站策略监控」。
+- 依赖：Python 3.10+ 标准库（判定、渲染、SMTP）；GitHub Actions 的图表截图步骤额外安装 `requirements-screenshots.txt` 的 Playwright/Chromium 与 `fonts-noto-cjk`
+- 报告格式：纯文本 + 响应式 HTML 邮件 + 结构化 JSON；HTML 邮件底部内嵌目标网站 10 个策略详情页的当日图表截图；报告与截图同时作为 Actions artifact 保存 14 天
+- 当前状态：**已部署并端到端验证成功**。离线测试 **24/24 通过**，实时公开源 dry-run 通过；代码已推送到 [1293080722/ds-](https://github.com/1293080722/ds-) 的 `main`，Actions Secrets 已写入，工作流 `Strategy Indicator Monitor` 已启用。最近一次带图表截图的 `workflow_dispatch` [运行成功](https://github.com/1293080722/ds-/actions/runs/50994331883)，QQ 收件箱确认邮件含 10 张匹配 `cid:` 的内联 PNG（约 2.85 MB、无失败告警）。后续按工作日北京时间 14:30 自动运行。邮件主题与发件人显示名现统一为「镜像网站策略监控」。
 
 ## 今天（2026-12-22）的信号
 
@@ -102,6 +102,8 @@
 4. 再从 QQ 邮箱侧确认 SMTP 已开启；将 `dry_run=false` 手动运行一次，查收邮件、检查垃圾箱，并确认发件记录。
 5. 之后每个工作日 06:30 UTC 自动运行。GitHub 的 `schedule` 允许排队延迟（常见几分钟到数十分钟），不保证秒级 14:30；这是 GitHub Actions 的平台限制。如需更准点，可改用自建定时器调用 `workflow_dispatch`。
 
+工作流会在发信前用 Playwright 打开目标网站 `https://touzikexue.com/strategies/{strategy_id}` 的 10 个公开详情页，各截取一张 `1600×1240` 的顶部截图（标题、收益指标、策略主图与规则开头），保存到 `screenshots/` 并作为 Actions artifact；HTML 邮件底部「三、当日策略板块图表截图」以 `cid:chart-01@touzikexue-monitor` … `chart-10@...` 内嵌，MIME 类型 `image/png`。截图受目标网站布局/网络影响时，文字判定仍发送，并在邮件底部显示明确警告；可通过环境变量 `TOUZIKEXUE_STRATEGY_BASE_URL` 覆盖截图基地址。
+
 ### 4. 可选：本地真实发送
 
 ```powershell
@@ -131,7 +133,7 @@ python -X utf8 -m monitor.run \
   --html-out _research/monitor-live.html \
   --text-out _research/monitor-live.txt
 
-# 全部离线单测（22 个）
+# 全部离线单测（24 个）
 python -X utf8 -m unittest discover -s tests -p "test_monitor.py" -v
 ```
 
@@ -147,7 +149,9 @@ monitor/
 ├─ engine.py       # 10 个策略的触发规则、报告结构、时效告警
 ├─ render.py       # 中文纯文本/HTML 日报与邮件主题
 ├─ emailer.py      # QQ SMTP over SSL（smtp.qq.com:465）
+├─ screenshots.py  # Playwright 截取原站 10 张策略详情页并生成 cid 内联图
 └─ run.py          # CLI、交易日 gate、报告落盘、模拟/真实发送
+requirements-screenshots.txt
 .github/workflows/strategy-monitor.yml
 tests/test_monitor.py
 tests/fixtures/monitor/
