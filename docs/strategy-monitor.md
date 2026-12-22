@@ -7,7 +7,7 @@
 - 默认运行时间：`cron: "30 6 * * 1-5"`（GitHub Actions 用 UTC，06:30 UTC 即北京时间 14:30）
 - 依赖：Python 3.10+ 标准库，无需 `pip install`
 - 报告格式：纯文本 + 响应式 HTML 邮件 + 结构化 JSON；同时作为 Actions artifact 保存 14 天
-- 当前状态：本地离线测试 **22/22 通过**，实时公开源 dry-run 通过，QQ 邮箱 SMTP 登录与真实发送已验证成功；GitHub 远端仍为空仓库，推送与 Actions 配置需要用户提供具有 `repo` + `workflow` 权限的 PAT。
+- 当前状态：**已部署并端到端验证成功**。离线测试 **22/22 通过**，实时公开源 dry-run 通过；代码已推送到 [1293080722/ds-](https://github.com/1293080722/ds-) 的 `main`，Actions Secrets 已写入，工作流 `Strategy Indicator Monitor` 已启用。首次 `workflow_dispatch` [运行成功](https://github.com/1293080722/ds-/actions/runs/50988289972)，QQ 收件箱确认收到 Actions 发出的《【投资科学策略监控】2026-12-22 14:14｜暂无买卖触发》。后续按工作日北京时间 14:30 自动运行。
 
 ## 今天（2026-12-22）的信号
 
@@ -72,9 +72,9 @@
 - 腾讯实时行情有约 1～3 分钟延迟；若抓取时间距运行时间过久，会写入 `QUOTE_LAG` 或 `QUOTE_STALE` 提示。周 KDJ 用的是“当周实时预估”，不等同于收盘后的官方周线。
 - 所有 URL、字段与阈值集中在 `monitor/config.py` 和 `monitor/indicators.py`，数据源变更时只需修改这一处。
 
-## 部署到 GitHub（需要 GitHub PAT）
+## 部署到 GitHub（已配置完成）
 
-目标仓库 `https://github.com/1293080722/ds-` 已存在但尚无分支/工作流；本机没有可用的 GitHub 登录态或 PAT，因此**尚未推送到远端**。QQ 邮箱配置已在本机验证，真实发送成功。工作流和代码已准备就绪，步骤如下。
+目标仓库 `https://github.com/1293080722/ds-` 已推送 `main` 分支，已写入 Actions Secrets `QQ_SMTP_USER`、`QQ_SMTP_AUTH_CODE`、`MAIL_TO`，并成功运行工作流。QQ 邮箱配置在本机与 GitHub Actions 中都验证了真实发送。以下步骤用于换仓库、轮换密钥或重新部署。
 
 ### 1. 创建仓库 / 推送代码
 
