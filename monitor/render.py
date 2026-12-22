@@ -117,12 +117,21 @@ def render_text(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def _indicator_card(label: str, value: str, sub: str, accent: str = "#18202a") -> str:
+def _indicator_card(
+    label: str, value: str, sub: str, accent: str = "#18202a", value_is_html: bool = False
+) -> str:
+    """Render a metric card.
+
+    Values are plain text by default.  ``value_is_html`` is reserved for
+    trusted, locally-constructed markup (the temperature raw/combined pair);
+    it must never be used for upstream text.
+    """
+    value_html = value if value_is_html else _e(value)
     return (
         '<td width="33.33%" valign="top" style="padding:6px;">'
         '<div style="background:#ffffff;border:1px solid #ece7de;border-radius:14px;padding:16px 16px 14px;">'
         f'<div style="font-size:12px;color:#7a746e;letter-spacing:.5px;">{_e(label)}</div>'
-        f'<div style="font-size:25px;line-height:1.35;font-weight:800;color:{accent};margin-top:5px;">{_e(value)}</div>'
+        f'<div style="font-size:25px;line-height:1.35;font-weight:800;color:{accent};margin-top:5px;">{value_html}</div>'
         f'<div style="font-size:12px;color:#6f6a65;line-height:1.75;margin-top:5px;">{sub}</div>'
         "</div></td>"
     )
@@ -151,6 +160,7 @@ def render_html(report: dict[str, Any]) -> str:
                 f'{_e(temp["date"])} · 阈值 30<br>状态：{_e(temp.get("regime"))} / {_e(temp.get("direction"))}<br>'
                 f'源计算时间：{_e(temp.get("calculated_at"))}',
                 "#b34910",
+                value_is_html=True,
             ),
             _indicator_card(
                 "周线 KDJ · 512890 实时预估",

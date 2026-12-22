@@ -341,6 +341,14 @@ class ReportAndDeliveryTests(unittest.TestCase):
             self.assertIn(needle, html)
         self.assertEqual(html.count("<table"), html.count("</table>"))
         self.assertNotIn("<script", html.lower())
+        # The temperature raw/combined pair is trusted local markup.  It must
+        # never be escaped into visible text in the email HTML.
+        self.assertNotIn("&lt;span", html)
+        self.assertNotIn("&lt;/span&gt;", html)
+        self.assertRegex(
+            html,
+            r'<div style="font-size:25px;[^"]*">\d+\.\d+ <span style="font-size:14px;color:#8a8f98;font-weight:500;">/ \d+\.\d+</span></div>',
+        )
 
     def test_email_message_contains_alternative_parts(self):
         message = build_email(
