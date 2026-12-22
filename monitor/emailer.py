@@ -17,7 +17,7 @@ def build_email(
     *,
     sender: str,
     recipient: str,
-    sender_name: str = "投资科学策略监控",
+    sender_name: str = "镜像网站策略监控",
 ) -> EmailMessage:
     message = EmailMessage()
     message["Subject"] = build_subject(report)

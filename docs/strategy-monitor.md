@@ -7,7 +7,7 @@
 - 默认运行时间：`cron: "30 6 * * 1-5"`（GitHub Actions 用 UTC，06:30 UTC 即北京时间 14:30）
 - 依赖：Python 3.10+ 标准库，无需 `pip install`
 - 报告格式：纯文本 + 响应式 HTML 邮件 + 结构化 JSON；同时作为 Actions artifact 保存 14 天
-- 当前状态：**已部署并端到端验证成功**。离线测试 **22/22 通过**，实时公开源 dry-run 通过；代码已推送到 [1293080722/ds-](https://github.com/1293080722/ds-) 的 `main`，Actions Secrets 已写入，工作流 `Strategy Indicator Monitor` 已启用。首次 `workflow_dispatch` [运行成功](https://github.com/1293080722/ds-/actions/runs/50988289972)，QQ 收件箱确认收到 Actions 发出的《【投资科学策略监控】2026-12-22 14:14｜暂无买卖触发》。后续按工作日北京时间 14:30 自动运行。
+- 当前状态：**已部署并端到端验证成功**。离线测试 **22/22 通过**，实时公开源 dry-run 通过；代码已推送到 [1293080722/ds-](https://github.com/1293080722/ds-) 的 `main`，Actions Secrets 已写入，工作流 `Strategy Indicator Monitor` 已启用。首次 `workflow_dispatch` [运行成功](https://github.com/1293080722/ds-/actions/runs/50988289972)，QQ 收件箱确认收到 Actions 发出的监控日报。后续按工作日北京时间 14:30 自动运行。邮件主题与发件人显示名现统一为「镜像网站策略监控」。
 
 ## 今天（2026-12-22）的信号
 

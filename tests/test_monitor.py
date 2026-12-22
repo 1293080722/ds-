@@ -346,7 +346,8 @@ class ReportAndDeliveryTests(unittest.TestCase):
         message = build_email(
             self.report, sender="123456@qq.com", recipient="123456@qq.com"
         )
-        self.assertIn("投资科学策略监控", str(message["Subject"]))
+        self.assertIn("【镜像网站策略监控】", str(message["Subject"]))
+        self.assertNotIn("投资科学策略监控", str(message["Subject"]))
         self.assertEqual(message["To"], "123456@qq.com")
         self.assertIn("123456@qq.com", message["From"])
         text_part = message.get_body(preferencelist=("plain",))

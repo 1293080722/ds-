@@ -42,7 +42,7 @@ def build_subject(report: dict[str, Any]) -> str:
     if not parts:
         parts.append("暂无买卖触发")
     stamp = _time_part(report)
-    return f"【投资科学策略监控】{report['trade_date']} {stamp}｜" + " · ".join(parts)
+    return f"【镜像网站策略监控】{report['trade_date']} {stamp}｜" + " · ".join(parts)
 
 
 def render_text(report: dict[str, Any]) -> str:
