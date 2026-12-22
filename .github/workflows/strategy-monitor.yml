@@ -1,0 +1,74 @@
+name: Strategy Indicator Monitor
+
+on:
+  schedule:
+    # GitHub Actions uses UTC. 06:30 UTC = 14:30 Asia/Shanghai (UTC+8).
+    - cron: "30 6 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "只生成并上传报告，不发邮件"
+        required: false
+        default: false
+        type: boolean
+      force:
+        description: "忽略周末/节假日校验（仅测试用）"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: strategy-monitor-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    name: 监控 10 个策略并发送日报
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate monitor (offline)
+        run: |
+          python -X utf8 -m py_compile monitor/*.py tests/test_monitor.py
+          python -X utf8 -m unittest discover -s tests -p 'test_monitor.py' -v
+
+      # Secrets are deliberately injected only into the delivery step.
+      # The offline unit tests must never be able to send a real email.
+      - name: Collect indicators and deliver report
+        env:
+          QQ_SMTP_USER: ${{ secrets.QQ_SMTP_USER }}
+          QQ_SMTP_AUTH_CODE: ${{ secrets.QQ_SMTP_AUTH_CODE }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          ARGS=()
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS+=(--dry-run); fi
+          if [ "${{ inputs.force }}" = "true" ]; then ARGS+=(--force); fi
+          python -X utf8 -m monitor.run \
+            "${ARGS[@]}" \
+            --json-out report.json \
+            --html-out report.html \
+            --text-out report.txt
+
+      - name: Upload monitor report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: strategy-monitor-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            report.json
+            report.html
+            report.txt
+          if-no-files-found: ignore
+          retention-days: 14

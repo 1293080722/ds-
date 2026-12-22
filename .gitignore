@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+storage/
+tests/_test_storage/
+tests/.tmp-api-*
+tests/_tmp_monitor/
+_research/
+_browser/
+_tools/
+report.json
+report.html
+report.txt
+monitor-report.*
+.qq-mail.env
+.env
