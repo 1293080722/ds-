@@ -7,6 +7,7 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
+from pathlib import Path
 from typing import Any
 
 from .render import build_subject, render_html, render_text
@@ -18,7 +19,13 @@ def build_email(
     sender: str,
     recipient: str,
     sender_name: str = "镜像网站策略监控",
+    charts: list[dict[str, Any]] | None = None,
 ) -> EmailMessage:
+    available_charts: list[dict[str, Any]] = []
+    for chart in charts or []:
+        path = Path(str(chart.get("path", "")))
+        if chart.get("cid") and path.is_file():
+            available_charts.append({**chart, "path_obj": path})
     message = EmailMessage()
     message["Subject"] = build_subject(report)
     message["From"] = formataddr((sender_name, sender))
@@ -27,7 +34,24 @@ def build_email(
     message["Message-ID"] = make_msgid(idstring="touzikexue-monitor", domain=sender.split("@")[-1] or "localhost")
     message["X-Auto-Response-Suppress"] = "All"
     message.set_content(render_text(report))
-    message.add_alternative(render_html(report), subtype="html")
+    message.add_alternative(render_html(report, available_charts), subtype="html")
+    html_part = message.get_body(preferencelist=("html",))
+    if html_part is not None:
+        for chart in available_charts:
+            path = chart["path_obj"]
+            subtype = path.suffix.lower().lstrip(".") or "png"
+            if subtype == "jpg":
+                subtype = "jpeg"
+            # CID must use the angle-bracket form in the MIME header; the HTML
+            # img src uses the bare cid value ("cid:chart-01@...").
+            html_part.add_related(
+                path.read_bytes(),
+                maintype="image",
+                subtype=subtype,
+                cid=f"<{chart['cid']}>",
+                disposition="inline",
+                filename=str(chart.get("filename") or path.name),
+            )
     return message
 
 
@@ -41,7 +65,9 @@ def read_smtp_config(environ: dict[str, str] | None = None) -> dict[str, str]:
     return {"user": user, "auth_code": auth_code, "recipient": recipient, "host": host, "port": str(port)}
 
 
-def send_email(report: dict[str, Any], config: dict[str, str]) -> None:
+def send_email(
+    report: dict[str, Any], config: dict[str, str], charts: list[dict[str, Any]] | None = None
+) -> None:
     missing = [
         name
         for name, value in (
@@ -57,6 +83,7 @@ def send_email(report: dict[str, Any], config: dict[str, str]) -> None:
         report,
         sender=config["user"],
         recipient=config["recipient"],
+        charts=charts,
     )
     context = ssl.create_default_context()
     with smtplib.SMTP_SSL(

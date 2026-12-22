@@ -1,0 +1,2 @@
+# Optional browser dependency for the daily strategy-page chart screenshots.
+playwright>=1.50,<2

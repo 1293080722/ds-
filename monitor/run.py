@@ -16,6 +16,11 @@ from .engine import build_report
 from .fetch import FetchError, HttpClient, fetch_public_sources
 from .indicators import parse_tencent_quotes
 from .render import render_html, render_text
+from .screenshots import (
+    ScreenshotError,
+    capture_strategy_charts,
+    chart_report_metadata,
+)
 
 
 def _parse_now(text: str | None) -> datetime:
@@ -74,6 +79,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--html-out", help="写出邮件 HTML")
     parser.add_argument("--text-out", help="写出邮件纯文本")
     parser.add_argument("--api-base", default=None, help="覆盖公开 API 基地址（仅供测试）")
+    parser.add_argument(
+        "--charts-dir",
+        help="从目标网站各策略详情页截取当日图表截图到该目录，并内嵌到邮件底部",
+    )
     return parser
 
 
@@ -131,6 +140,31 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: 计算监控报告失败：{exc}", file=sys.stderr)
         return 2
 
+    charts = []
+    chart_failures: list[str] = []
+    if args.charts_dir:
+        try:
+            charts, chart_failures = capture_strategy_charts(report, args.charts_dir)
+            report["chart_screenshots"] = chart_report_metadata(charts, chart_failures)
+            print(f"CHARTS CAPTURED: {len(charts)} / {len(report['strategies'])}")
+            if chart_failures:
+                report["chart_screenshot_warning"] = (
+                    f"当日有 {len(chart_failures)} 个策略的网站图表截图未成功，"
+                    "其余截图照常内嵌；请查看运行日志了解具体页面。"
+                )
+                print(f"WARN: {report['chart_screenshot_warning']}")
+        except ScreenshotError as exc:
+            report["chart_screenshot_warning"] = (
+                f"当日网站策略图表截图生成失败（不影响上方文字判定）：{exc}"
+            )
+            print("WARN: " + report["chart_screenshot_warning"])
+        except Exception as exc:  # keep the numeric report deliverable
+            report["chart_screenshot_warning"] = (
+                f"当日网站策略图表截图生成失败（不影响上方文字判定）："
+                f"{type(exc).__name__}: {str(exc)[:300]}"
+            )
+            print("WARN: " + report["chart_screenshot_warning"])
+
     try:
         _write_outputs(report, args)
     except OSError as exc:
@@ -162,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
     try:
-        send_email(report, config)
+        send_email(report, config, charts=charts)
     except Exception as exc:  # smtplib raises several protocol/SSL exception types
         print(f"ERROR: 邮件发送失败：{type(exc).__name__}: {exc}", file=sys.stderr)
         return 2

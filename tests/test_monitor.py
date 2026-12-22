@@ -29,6 +29,7 @@ from monitor.indicators import (
     _series,
 )
 from monitor.render import build_subject, render_html, render_text
+from monitor.screenshots import plan_chart_captures
 from monitor import run as monitor_run
 
 
@@ -363,6 +364,47 @@ class ReportAndDeliveryTests(unittest.TestCase):
         self.assertIsNotNone(text_part)
         self.assertIsNotNone(html_part)
         self.assertIn("<!doctype html>", html_part.get_content())
+
+    def test_chart_gallery_plan_and_inline_email_attachments(self):
+        with local_tmp() as tmp:
+            plan = plan_chart_captures(self.report, tmp)
+            self.assertEqual(len(plan), 10)
+            self.assertEqual(len({item["id"] for item in plan}), 10)
+            self.assertTrue(plan[0]["url"].startswith("https://touzikexue.com/strategies/"))
+            self.assertEqual(plan[0]["cid"], "chart-01@touzikexue-monitor")
+            for item in plan:
+                Path(item["path"]).write_bytes(b"\x89PNG\r\n\x1a\n" + b"chart-payload" * 8)
+
+            charts = plan[:2]
+            html = render_html(self.report, charts)
+            self.assertIn("三、当日策略板块图表截图", html)
+            self.assertIn('src="cid:chart-01@touzikexue-monitor"', html)
+            self.assertIn('src="cid:chart-02@touzikexue-monitor"', html)
+            self.assertEqual(html.count('src="cid:'), 2)
+
+            message = build_email(
+                self.report,
+                sender="123456@qq.com",
+                recipient="123456@qq.com",
+                charts=charts,
+            )
+            image_parts = [part for part in message.walk() if part.get_content_maintype() == "image"]
+            self.assertEqual(len(image_parts), 2)
+            self.assertEqual(
+                [part.get("Content-ID") for part in image_parts],
+                ["<chart-01@touzikexue-monitor>", "<chart-02@touzikexue-monitor>"],
+            )
+            self.assertTrue(all(part.get_content_type() == "image/png" for part in image_parts))
+            self.assertTrue(all(part.get("Content-Disposition", "").startswith("inline") for part in image_parts))
+            html_body = message.get_body(preferencelist=("html",)).get_content()
+            self.assertIn('src="cid:chart-01@touzikexue-monitor"', html_body)
+
+    def test_chart_capture_warning_is_visible_in_email(self):
+        report = copy.deepcopy(self.report)
+        report["chart_screenshot_warning"] = "当日网站策略图表截图生成失败（测试提示）"
+        html = render_html(report, [])
+        self.assertIn("三、当日策略板块图表截图", html)
+        self.assertIn("当日网站策略图表截图生成失败（测试提示）", html)
 
     def test_smtp_transport_uses_ssl_login_and_send(self):
         config = read_smtp_config(

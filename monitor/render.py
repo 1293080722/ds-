@@ -137,13 +137,51 @@ def _indicator_card(
     )
 
 
-def render_html(report: dict[str, Any]) -> str:
+def _chart_gallery_html(report: dict[str, Any], charts: list[dict[str, Any]]) -> str:
+    """Build the bottom-of-email gallery of daily strategy chart screenshots."""
+    warning = str(report.get("chart_screenshot_warning") or "").strip()
+    if not charts and not warning:
+        return ""
+    parts = [
+        '<div style="margin-top:26px;padding-top:19px;border-top:1px solid #e8e1d7;">'
+        '<div style="font-size:16px;font-weight:800;color:#1b2028;margin:0 4px 5px;">'
+        "三、当日策略板块图表截图</div>"
+        '<div style="font-size:11px;color:#8a827b;line-height:1.8;margin:0 4px 4px;">'
+        "以下图片由本次任务运行时从目标网站 touzikexue.com/strategies 各策略详情页截取，"
+        "展示页面标题、核心指标和策略主图；盘中指标仍会继续变化。</div>"
+    ]
+    if warning:
+        parts.append(
+            '<div style="background:#fff8e8;color:#9a6700;border-radius:9px;padding:9px 11px;'
+            f'margin:8px 4px;font-size:12px;line-height:1.7;">{_e(warning)}</div>'
+        )
+    for chart in charts:
+        title = f'{chart.get("name", "")} · {chart.get("instrument_name", "")}'.strip(" ·")
+        cid = _e(chart.get("cid", ""))
+        strategy_id = _e(chart.get("id", ""))
+        filename = _e(chart.get("filename", ""))
+        parts.append(
+            '<div style="margin:17px 4px 0;background:#ffffff;border:1px solid #ece7de;'
+            'border-radius:14px;padding:12px 12px 10px;">'
+            f'<div style="font-size:14px;font-weight:800;color:#1b2028;margin:0 2px 6px;">'
+            f'{_e(chart.get("index", ""))}. {_e(title)}</div>'
+            f'<div style="font-size:11px;color:#8a827b;margin:0 2px 9px;">{strategy_id} · {filename}</div>'
+            f'<img src="cid:{cid}" width="100%" alt="{_e(title)} 当日图表截图" '
+            'style="display:block;width:100%;height:auto;border:1px solid #e8e1d7;border-radius:10px;">'
+            "</div>"
+        )
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def render_html(report: dict[str, Any], charts: list[dict[str, Any]] | None = None) -> str:
     ind = report["indicators"]
     amc = ind["active_market_cap"]
     temp = ind["market_temperature"]
     kdj = ind["weekly_kdj_512890"]
     summary = report["summary"]
     subject = build_subject(report)
+    chart_gallery = _chart_gallery_html(report, charts or [])
 
     indicator_cells = "".join(
         [
@@ -311,6 +349,7 @@ def render_html(report: dict[str, Any]) -> str:
 <b style="color:#4a4036;">执行口径</b>　所有信号按策略约定的当日收盘（周 KDJ 为当周最后交易日收盘）描述。14:30 的实时指标仍可能变化，实际成交价不等于收盘价；源数据时间不同步时以“数据质量与时效提示”为准。
 </div>
 <div style="font-size:11px;color:#8a827b;line-height:1.8;margin-top:17px;">{_e(report['disclaimer'])}</div>
+{chart_gallery}
 <div style="font-size:10px;color:#a7a09a;margin-top:12px;text-align:center;">自动生成于 {_e(report['generated_at_text'])} · 数据源：投资科学公开接口 / 腾讯行情</div>
 </td></tr>
 </table>
