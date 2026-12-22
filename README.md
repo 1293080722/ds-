@@ -15,7 +15,7 @@
 - 监控范围：温度计抄底 3 个 ETF、活跃市值单 ETF 3 个、活跃市值三指数/五指数/五指数前两名轮动 3 个、周线 KDJ 红利低波 ETF 1 个。
 - 数据：原站公开策略规则 + 活跃市值/市场温度/512890 周线 + 腾讯实时行情（用于轮动涨幅和当周 KDJ 预估）。
 - 输出：逐项状态、触发/不触发原因、数据时效告警、轮动候选排名、HTML/纯文本报告及 JSON；可作为 Actions artifact 保留 14 天。
-- 本机验证：离线单测 **21/21 通过**，公开源实时 dry-run 通过。GitHub cron 与 QQ 投递需配置仓库 Secrets `QQ_SMTP_USER`、`QQ_SMTP_AUTH_CODE`、`MAIL_TO` 后生效。
+- 本机验证：离线单测 **22/22 通过**，公开源实时 dry-run 通过。GitHub cron 与 QQ 投递需配置仓库 Secrets `QQ_SMTP_USER`、`QQ_SMTP_AUTH_CODE`、`MAIL_TO` 后生效。
 
 ```bash
 # 离线生成示例报告，不发邮件
@@ -159,7 +159,7 @@ touzikexue-clone/
 ├─ monitor/               # 每日策略指标监控（抓取/计算/邮件/CLI，仅标准库）
 ├─ .github/workflows/     # strategy-monitor.yml：工作日北京时间 14:30 自动运行
 ├─ tests/test_api.py      # 10 组端到端 API 集成测试（使用独立临时数据目录）
-├─ tests/test_monitor.py  # 21 个监控规则/指标/报告/CLI 单测 + 真实响应 fixture
+├─ tests/test_monitor.py  # 22 个监控规则/指标/报告/CLI/SMTP 单测 + 真实响应 fixture
 ├─ docs/strategy-monitor.md # 监控口径、时效边界、GitHub/QQ 邮箱部署步骤
 ├─ previews/              # 本地页面实拍预览（含 v3 策略详情与 v2 回测/指标）
 ├─ start.bat / start.sh   # 启动脚本
@@ -194,7 +194,7 @@ python -X utf8 -m unittest discover -s tests -p "test_api.py" -v
 python -X utf8 -m unittest discover -s tests -p "test_monitor.py" -v
 ```
 
-测试覆盖：公开元数据/健康检查、行情快照、**回测 4 套记录与明细一致性、11 指标接口字段与条数、10 张策略卡片及全部公开详情接口（404/旧接口 401 兼容）**、自选登录隔离、套餐权益、本地模拟购买、管理员改权限与审计、注册登录登出、投研助手、前端资源与 SPA 回退。监控测试覆盖腾讯行情解析、AMC 单/两日触发与 MA10 退出、温度阈值、轮动排名、周 KDJ 复现与实时更新、完整报告、邮件 MIME、CLI 交易日 gate。最近一次 **API 10/10 + 监控 21/21 通过**；所有 JS 均经 `node --check`。
+测试覆盖：公开元数据/健康检查、行情快照、**回测 4 套记录与明细一致性、11 指标接口字段与条数、10 张策略卡片及全部公开详情接口（404/旧接口 401 兼容）**、自选登录隔离、套餐权益、本地模拟购买、管理员改权限与审计、注册登录登出、投研助手、前端资源与 SPA 回退。监控测试覆盖腾讯行情解析、AMC 单/两日触发与 MA10 退出、温度阈值、轮动排名、周 KDJ 复现与实时更新、完整报告、邮件 MIME、SMTP over SSL 登录/发送调用、CLI 交易日 gate。最近一次 **API 10/10 + 监控 22/22 通过**；所有 JS 均经 `node --check`。
 
 ## 配置项
 

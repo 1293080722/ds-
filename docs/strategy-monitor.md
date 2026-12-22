@@ -7,7 +7,7 @@
 - 默认运行时间：`cron: "30 6 * * 1-5"`（GitHub Actions 用 UTC，06:30 UTC 即北京时间 14:30）
 - 依赖：Python 3.10+ 标准库，无需 `pip install`
 - 报告格式：纯文本 + 响应式 HTML 邮件 + 结构化 JSON；同时作为 Actions artifact 保存 14 天
-- 当前状态：本地离线测试 **21/21 通过**，实时公开源 dry-run 通过；GitHub 远端部署与真实 QQ 投递需要用户提供凭据后完成（见“部署”）
+- 当前状态：本地离线测试 **22/22 通过**，实时公开源 dry-run 通过；GitHub 远端部署与真实 QQ 投递需要用户提供凭据后完成（见“部署”）
 
 ## 今天（2026-12-22）的信号
 
@@ -131,7 +131,7 @@ python -X utf8 -m monitor.run \
   --html-out _research/monitor-live.html \
   --text-out _research/monitor-live.txt
 
-# 全部离线单测（21 个）
+# 全部离线单测（22 个）
 python -X utf8 -m unittest discover -s tests -p "test_monitor.py" -v
 ```
 

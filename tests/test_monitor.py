@@ -14,9 +14,10 @@ from contextlib import contextmanager
 from datetime import datetime
 from email import policy
 from pathlib import Path
+from unittest import mock
 
 from monitor.config import CST
-from monitor.emailer import build_email
+from monitor.emailer import build_email, read_smtp_config, send_email
 from monitor.engine import build_report, evaluate_amc, evaluate_kdj, evaluate_temperature
 from monitor.indicators import (
     amc_metrics_at,
@@ -353,6 +354,26 @@ class ReportAndDeliveryTests(unittest.TestCase):
         self.assertIsNotNone(text_part)
         self.assertIsNotNone(html_part)
         self.assertIn("<!doctype html>", html_part.get_content())
+
+    def test_smtp_transport_uses_ssl_login_and_send(self):
+        config = read_smtp_config(
+            {
+                "QQ_SMTP_USER": "123456@qq.com",
+                "QQ_SMTP_AUTH_CODE": "example-auth-code",
+            }
+        )
+        self.assertEqual(config["recipient"], "123456@qq.com")
+        self.assertEqual(config["host"], "smtp.qq.com")
+        self.assertEqual(config["port"], "465")
+        with mock.patch("monitor.emailer.smtplib.SMTP_SSL") as smtp_ssl:
+            send_email(self.report, config)
+        smtp_ssl.assert_called_once()
+        args, kwargs = smtp_ssl.call_args
+        self.assertEqual(args[0], "smtp.qq.com")
+        self.assertEqual(args[1], 465)
+        client = smtp_ssl.return_value.__enter__.return_value
+        client.login.assert_called_once_with("123456@qq.com", "example-auth-code")
+        client.send_message.assert_called_once()
 
     def test_cli_dry_run_and_weekend_gate(self):
         with local_tmp() as tmp:
