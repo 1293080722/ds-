@@ -70,14 +70,40 @@ def _capture_one(context: Any, item: dict[str, Any], wait_ms: int, timeout_ms: i
     page = context.new_page()
     try:
         page.goto(item["url"], wait_until="domcontentloaded", timeout=timeout_ms)
-        # The detail pages all contain the heading "策略主图" and render their
-        # main chart in a canvas.  Waiting for both avoids screenshotting the
-        # loading skeleton when the public API is slow.
+        # The original React page renders its strategy chart on a canvas and
+        # exposes load state through the surrounding KPI headings / toolbar.
+        # Do not rely on our clone's labels here: the target site uses
+        # "策略图表快捷操作" as the toolbar aria-label rather than "策略主图".
         page.wait_for_selector("canvas", state="visible", timeout=timeout_ms)
-        page.wait_for_function(
-            "() => document.body && document.body.innerText.includes('策略主图')",
-            timeout=min(timeout_ms, 20000),
-        )
+        try:
+            page.wait_for_function(
+                """() => {
+                    const text = (document.body && document.body.innerText) || "";
+                    return (
+                        document.querySelectorAll("canvas").length > 0 &&
+                        (
+                            text.includes("累计收益") ||
+                            text.includes("收益与交易统计") ||
+                            !!document.querySelector('[aria-label="策略图表快捷操作"]')
+                        )
+                    );
+                }""",
+                timeout=min(timeout_ms, 20000),
+            )
+        except Exception as exc:
+            # Keep just enough page context in the Actions log to distinguish
+            # an anti-bot interstitial from a slow public API response.
+            try:
+                title = page.title()
+                snippet = page.evaluate(
+                    "() => ((document.body && document.body.innerText) || '').slice(0, 280)"
+                )
+            except Exception:
+                title, snippet = "", ""
+            raise ScreenshotError(
+                f"detail page did not finish rendering ({type(exc).__name__}); "
+                f"title={title!r}; text={snippet!r}"
+            ) from exc
         page.add_style_tag(
             content="*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}"
         )
