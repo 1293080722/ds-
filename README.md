@@ -15,7 +15,7 @@
 - 监控范围：温度计抄底 3 个 ETF、活跃市值单 ETF 3 个、活跃市值三指数/五指数/五指数前两名轮动 3 个、周线 KDJ 红利低波 ETF 1 个。
 - 数据：原站公开策略规则 + 活跃市值/市场温度/512890 周线 + 腾讯实时行情（用于轮动涨幅和当周 KDJ 预估）。
 - 输出：逐项状态、触发/不触发原因、数据时效告警、轮动候选排名、HTML/纯文本报告及 JSON；可作为 Actions artifact 保留 14 天。
-- 本机验证：离线单测 **22/22 通过**，公开源实时 dry-run 通过。GitHub cron 与 QQ 投递需配置仓库 Secrets `QQ_SMTP_USER`、`QQ_SMTP_AUTH_CODE`、`MAIL_TO` 后生效。
+- 本机验证：离线单测 **22/22 通过**，公开源实时 dry-run 通过，QQ SMTP 登录与真实发信验证成功。GitHub cron 需将仓库推送到远端并配置 Actions Secrets `QQ_SMTP_USER`、`QQ_SMTP_AUTH_CODE`、`MAIL_TO`（本地部署助手可自动完成）。
 
 ```bash
 # 离线生成示例报告，不发邮件
